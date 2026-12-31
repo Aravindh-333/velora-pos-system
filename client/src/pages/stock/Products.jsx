@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LayoutGrid, List, Plus, Shirt } from 'lucide-react';
+import { Grid3x3, LayoutGrid, List, Plus, Shirt } from 'lucide-react';
 import { api, post, put, remove } from '../../lib/api.js';
 import { rupees, toPaise, fromPaise } from '../../lib/format.js';
 import { useData } from '../../lib/hooks.js';
@@ -90,6 +90,12 @@ export default function Products() {
                 <List size={15} /> Table
               </>,
             ],
+            [
+              'matrix',
+              <>
+                <Grid3x3 size={15} /> Size Matrix
+              </>,
+            ],
           ]}
         />
       </div>
@@ -134,6 +140,60 @@ export default function Products() {
           ]}
         />
       )}
+      {view === 'matrix' && (() => {
+        const sizes = [...new Set(rows.map((p) => p.size || 'FREE'))].sort();
+        const grouped = new Map();
+        rows.forEach((p) => {
+          const key = `${p.name}|${p.color || ''}`;
+          if (!grouped.has(key)) grouped.set(key, { name: p.name, color: p.color || '—', brand: p.brand, cells: {} });
+          const sz = p.size || 'FREE';
+          grouped.get(key).cells[sz] = (grouped.get(key).cells[sz] || 0) + Number(p.stock || 0);
+        });
+        const list = [...grouped.values()];
+        return (
+          <div className="panel table-panel">
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Colour</th>
+                    {sizes.map((sz) => (
+                      <th key={sz} className="num">{sz}</th>
+                    ))}
+                    <th className="num">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((g, idx) => {
+                    const total = sizes.reduce((sum, sz) => sum + (g.cells[sz] || 0), 0);
+                    return (
+                      <tr key={idx}>
+                        <td><b>{g.name}</b>{g.brand && <><br /><small>{g.brand}</small></>}</td>
+                        <td>{g.color}</td>
+                        {sizes.map((sz) => {
+                          const qty = g.cells[sz];
+                          return (
+                            <td key={sz} className="num">
+                              {qty === undefined ? <span className="muted-dash">·</span> : (
+                                <Badge tone={qty <= 0 ? 'bad' : qty <= 5 ? 'warn' : 'good'}>{qty}</Badge>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="num"><b>{total}</b></td>
+                      </tr>
+                    );
+                  })}
+                  {!list.length && (
+                    <tr><td colSpan={sizes.length + 3} className="empty">No items to show in matrix.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
       {view === 'grid' && !rows.length && <p className="empty">No products yet. Add your first item.</p>}
       {view === 'grid' && rows.length > 120 && <p className="empty">Showing 120 of {rows.length}. Search or switch to the table.</p>}
 

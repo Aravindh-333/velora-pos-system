@@ -402,3 +402,181 @@ CREATE TABLE IF NOT EXISTS payment_webhook_events (
   received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   processed_at TIMESTAMPTZ
 );
+
+-- Velora Menswear POS (Vellore Edition): self-serve signup, menswear features & system hub
+
+ALTER TABLE customers
+ADD COLUMN IF NOT EXISTS measurements JSONB NOT NULL DEFAULT '{}';
+
+CREATE TABLE IF NOT EXISTS shop_signups (
+  id BIGSERIAL PRIMARY KEY,
+  shop_code TEXT UNIQUE NOT NULL,
+  shop_name TEXT NOT NULL,
+  city TEXT NOT NULL DEFAULT '',
+  owner_name TEXT NOT NULL,
+  login_id TEXT NOT NULL,
+  email TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  include_demo BOOLEAN NOT NULL DEFAULT true,
+  code_hash TEXT NOT NULL,
+  attempts INT NOT NULL DEFAULT 0,
+  sends INT NOT NULL DEFAULT 1,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS held_bills (
+  id BIGSERIAL PRIMARY KEY,
+  shop_id INT NOT NULL REFERENCES shops,
+  user_id INT NOT NULL REFERENCES users,
+  label TEXT NOT NULL DEFAULT 'Parked bill',
+  customer_id INT REFERENCES customers,
+  salesman_id INT REFERENCES salesmen,
+  discount BIGINT NOT NULL DEFAULT 0,
+  items JSONB NOT NULL DEFAULT '[]',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS alterations (
+  id BIGSERIAL PRIMARY KEY,
+  shop_id INT NOT NULL REFERENCES shops,
+  customer_id INT REFERENCES customers,
+  customer_name TEXT NOT NULL,
+  customer_phone TEXT NOT NULL DEFAULT '',
+  bill_id INT REFERENCES bills,
+  garment TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  measurements TEXT NOT NULL DEFAULT '',
+  tailor_name TEXT NOT NULL DEFAULT '',
+  charge BIGINT NOT NULL DEFAULT 0 CHECK (charge >= 0),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','in_progress','ready','delivered')),
+  due_date DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS maintenance_credentials (
+  id SERIAL PRIMARY KEY,
+  shop_id INT NOT NULL UNIQUE REFERENCES shops,
+  technician_email TEXT NOT NULL,
+  credential_hash TEXT NOT NULL,
+  approval_until TIMESTAMPTZ,
+  created_by INT REFERENCES users,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS held_bills_shop ON held_bills (shop_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS alterations_shop ON alterations (shop_id, status, due_date);
+
+-- Velora POS Universal Retail Modules: Branches, Suppliers, Purchases, Categories, Units, Variations, Expiry & Customer Tiers
+
+ALTER TABLE variants
+ADD COLUMN IF NOT EXISTS expiry_date DATE,
+ADD COLUMN IF NOT EXISTS batch_no TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'pcs';
+
+CREATE TABLE IF NOT EXISTS branches (
+  id SERIAL PRIMARY KEY,
+  shop_id INT NOT NULL REFERENCES shops,
+  code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  address TEXT NOT NULL DEFAULT '',
+  city TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  gstin TEXT NOT NULL DEFAULT '',
+  manager_name TEXT NOT NULL DEFAULT '',
+  is_main BOOLEAN NOT NULL DEFAULT false,
+  active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (shop_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS suppliers (
+  id SERIAL PRIMARY KEY,
+  shop_id INT NOT NULL REFERENCES shops,
+  name TEXT NOT NULL,
+  contact_name TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '',
+  gstin TEXT NOT NULL DEFAULT '',
+  city TEXT NOT NULL DEFAULT '',
+  address TEXT NOT NULL DEFAULT '',
+  balance BIGINT NOT NULL DEFAULT 0,
+  active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS purchases (
+  id BIGSERIAL PRIMARY KEY,
+  shop_id INT NOT NULL REFERENCES shops,
+  supplier_id INT REFERENCES suppliers,
+  invoice_no TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'received' CHECK (status IN ('draft','ordered','received')),
+  items JSONB NOT NULL DEFAULT '[]',
+  subtotal BIGINT NOT NULL DEFAULT 0,
+  tax BIGINT NOT NULL DEFAULT 0,
+  total BIGINT NOT NULL DEFAULT 0,
+  paid BIGINT NOT NULL DEFAULT 0,
+  note TEXT NOT NULL DEFAULT '',
+  purchased_on DATE NOT NULL DEFAULT current_date,
+  user_id INT REFERENCES users,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id SERIAL PRIMARY KEY,
+  shop_id INT NOT NULL REFERENCES shops,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT '#e4a853',
+  active BOOLEAN NOT NULL DEFAULT true,
+  UNIQUE (shop_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS units (
+  id SERIAL PRIMARY KEY,
+  shop_id INT NOT NULL REFERENCES shops,
+  name TEXT NOT NULL,
+  short_name TEXT NOT NULL,
+  allow_decimal BOOLEAN NOT NULL DEFAULT false,
+  active BOOLEAN NOT NULL DEFAULT true,
+  UNIQUE (shop_id, short_name)
+);
+
+CREATE TABLE IF NOT EXISTS variations (
+  id SERIAL PRIMARY KEY,
+  shop_id INT NOT NULL REFERENCES shops,
+  name TEXT NOT NULL,
+  values JSONB NOT NULL DEFAULT '[]',
+  active BOOLEAN NOT NULL DEFAULT true,
+  UNIQUE (shop_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS customer_categories (
+  id SERIAL PRIMARY KEY,
+  shop_id INT NOT NULL REFERENCES shops,
+  name TEXT NOT NULL,
+  discount_pct NUMERIC(5,2) NOT NULL DEFAULT 0,
+  min_spend BIGINT NOT NULL DEFAULT 0,
+  description TEXT NOT NULL DEFAULT '',
+  active BOOLEAN NOT NULL DEFAULT true,
+  UNIQUE (shop_id, name)
+);
+
+ALTER TABLE customers
+ADD COLUMN IF NOT EXISTS category_id INT REFERENCES customer_categories;
+
+DO $$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['held_bills','alterations','maintenance_credentials','branches','suppliers','purchases','categories','units','variations','customer_categories'] LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS shop_isolation ON %I', t);
+    EXECUTE format(
+      'CREATE POLICY shop_isolation ON %I USING (shop_id = NULLIF(current_setting(''app.shop_id'', true), '''')::int) WITH CHECK (shop_id = NULLIF(current_setting(''app.shop_id'', true), '''')::int)',
+      t
+    );
+  END LOOP;
+END $$;

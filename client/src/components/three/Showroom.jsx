@@ -1,313 +1,392 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-// A turning rail of menswear, drawn entirely in code: no model files to download or license.
+// Photoreal-inspired 3D Retail Showcase for Velora POS:
+// Centerpiece smart POS terminal surrounded by orbiting real-world retail objects
+// (boutique shopping bag, glass perfume/cosmetics flacon, gift box with ribbon,
+// contactless payment card, and barcode hang tag) — representing ALL retail stores.
 
-const HANGER_Y = 1.45;
+function makeScreenTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 340;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 512, 340);
+  g.addColorStop(0, '#1B1822');
+  g.addColorStop(1, '#100E14');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 340);
 
-function shape(points) {
-  const outline = new THREE.Shape();
-  points.forEach(([x, y], i) => (i ? outline.lineTo(x, y) : outline.moveTo(x, y)));
-  return outline;
-}
+  // Header bar
+  ctx.fillStyle = 'rgba(228,168,83,0.12)';
+  ctx.fillRect(20, 18, 472, 42);
+  ctx.fillStyle = '#E4A853';
+  ctx.beginPath();
+  ctx.arc(42, 39, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#F5EDE0';
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  ctx.fillText('Velora POS', 62, 45);
+  ctx.fillStyle = '#34D399';
+  ctx.font = 'bold 13px system-ui, sans-serif';
+  ctx.fillText('● LIVE', 428, 44);
 
-const cloth = (color, roughness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.05 });
-const brass = () => new THREE.MeshStandardMaterial({ color: '#d9a441', metalness: 0.85, roughness: 0.28 });
-
-function extrude(points, depth, material, z = 0) {
-  const geometry = new THREE.ExtrudeGeometry(shape(points), {
-    depth,
-    bevelEnabled: true,
-    bevelSize: 0.04,
-    bevelThickness: 0.04,
-    bevelSegments: 3,
+  // KPI cards
+  const cards = [
+    ['SALES TODAY', '₹1,48,920', '#E4A853'],
+    ['ORDERS', '184', '#34D399'],
+    ['LOYALTY', '42 NEW', '#8B7CF6'],
+  ];
+  cards.forEach(([label, val, col], i) => {
+    const x = 20 + i * 161;
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fillRect(x, 78, 150, 74);
+    ctx.fillStyle = col;
+    ctx.fillRect(x, 78, 150, 3);
+    ctx.fillStyle = '#9E9487';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.fillText(label, x + 12, 102);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 21px system-ui, sans-serif';
+    ctx.fillText(val, x + 12, 134);
   });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.z = z - depth / 2;
-  return mesh;
+
+  // Mini chart area
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillRect(20, 168, 300, 148);
+  const bars = [48, 72, 60, 92, 82, 114, 98, 128];
+  bars.forEach((h, i) => {
+    const bx = 42 + i * 33;
+    const bg = ctx.createLinearGradient(0, 295 - h, 0, 295);
+    bg.addColorStop(0, '#FCE2A6');
+    bg.addColorStop(1, '#B87A2E');
+    ctx.fillStyle = bg;
+    ctx.fillRect(bx, 295 - h, 18, h);
+  });
+
+  // Checkout receipt side card
+  ctx.fillStyle = 'rgba(228,168,83,0.08)';
+  ctx.fillRect(336, 168, 156, 148);
+  ctx.fillStyle = '#E4A853';
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.fillText('QUICK CHECKOUT', 352, 194);
+  ctx.fillStyle = '#D8CFC2';
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText('Silk Kurta      ₹2,699', 352, 224);
+  ctx.fillText('Serum 50ml      ₹1,250', 352, 248);
+  ctx.fillText('Linen Shirt     ₹1,499', 352, 272);
+  ctx.fillStyle = '#34D399';
+  ctx.font = 'bold 15px system-ui, sans-serif';
+  ctx.fillText('Total  ₹5,448', 352, 302);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
-function button(x, y, z) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16), brass());
-  mesh.rotation.x = Math.PI / 2;
-  mesh.position.set(x, y, z);
-  return mesh;
+function makeCardTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 320;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 512, 320);
+  g.addColorStop(0, '#27232E');
+  g.addColorStop(1, '#121016');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 320);
+  ctx.strokeStyle = 'rgba(228,168,83,0.55)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, 484, 292);
+  ctx.fillStyle = '#E4A853';
+  ctx.fillRect(46, 98, 72, 54);
+  ctx.fillStyle = '#F5EDE0';
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  ctx.fillText('VELORA', 46, 250);
+  ctx.fillStyle = '#E4A853';
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  ctx.fillText('PRIVILEGE PAY', 310, 250);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
-const TORSO = [
-  [-0.22, 1.05],
-  [-0.7, 0.88],
-  [-0.98, -0.2],
-  [-0.72, -0.28],
-  [-0.56, 0.32],
-  [-0.56, -0.9],
-  [0.56, -0.9],
-  [0.56, 0.32],
-  [0.72, -0.28],
-  [0.98, -0.2],
-  [0.7, 0.88],
-  [0.22, 1.05],
-  [0, 0.82],
-];
-
-function shirt(color) {
-  const group = new THREE.Group();
-  group.add(extrude(TORSO, 0.14, cloth(color)));
-  for (const side of [-1, 1]) {
-    group.add(
-      extrude(
-        [
-          [0, 0.82],
-          [side * 0.22, 1.08],
-          [side * 0.34, 0.78],
-        ],
-        0.04,
-        cloth('#fff6e8'),
-        0.14,
-      ),
-    );
+function makeBarcodeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 360;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#F8F4EC';
+  ctx.fillRect(0, 0, 256, 360);
+  ctx.fillStyle = '#18151A';
+  ctx.beginPath();
+  ctx.arc(128, 36, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.font = 'bold 26px system-ui, sans-serif';
+  ctx.fillText('VELORA', 72, 108);
+  ctx.fillStyle = '#B07124';
+  ctx.font = 'bold 30px system-ui, sans-serif';
+  ctx.fillText('₹1,999', 76, 165);
+  ctx.fillStyle = '#18151A';
+  for (let i = 0; i < 28; i++) {
+    const w = (i % 3 === 0 ? 5 : 2);
+    ctx.fillRect(36 + i * 6.5, 220, w, 78);
   }
-  [0.55, 0.25, -0.05, -0.35, -0.65].forEach((y) => group.add(button(0, y, 0.13)));
-  return group;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
-
-function blazer(color) {
-  const group = new THREE.Group();
-  group.add(extrude(TORSO, 0.2, cloth(color, 0.85)));
-  group.add(
-    extrude(
-      [
-        [-0.2, 1],
-        [0.2, 1],
-        [0, 0.15],
-      ],
-      0.03,
-      cloth('#fff6e8'),
-      0.13,
-    ),
-  );
-  group.add(
-    extrude(
-      [
-        [-0.05, 0.85],
-        [0.05, 0.85],
-        [0.09, 0.35],
-        [0, 0.2],
-        [-0.09, 0.35],
-      ],
-      0.03,
-      cloth('#e8a317', 0.35),
-      0.16,
-    ),
-  );
-  for (const side of [-1, 1]) {
-    group.add(
-      extrude(
-        [
-          [side * 0.22, 1.05],
-          [side * 0.36, 0.62],
-          [side * 0.26, 0.55],
-          [side * 0.3, 0.45],
-          [0, 0.1],
-        ],
-        0.03,
-        cloth(color, 0.4),
-        0.17,
-      ),
-    );
-    group.add(
-      extrude(
-        [
-          [side * 0.2, -0.38],
-          [side * 0.46, -0.38],
-          [side * 0.46, -0.45],
-          [side * 0.2, -0.45],
-        ],
-        0.02,
-        cloth(color, 0.4),
-        0.15,
-      ),
-    );
-  }
-  [-0.05, -0.3].forEach((y) => group.add(button(0.06, y, 0.17)));
-  return group;
-}
-
-function trousers(color) {
-  const group = new THREE.Group();
-  const legs = [
-    [-0.46, 0.85],
-    [0.46, 0.85],
-    [0.52, -1.15],
-    [0.12, -1.15],
-    [0, 0.15],
-    [-0.12, -1.15],
-    [-0.52, -1.15],
-  ];
-  group.add(extrude(legs, 0.14, cloth(color, 0.8)));
-  group.add(
-    extrude(
-      [
-        [-0.47, 0.86],
-        [0.47, 0.86],
-        [0.47, 0.72],
-        [-0.47, 0.72],
-      ],
-      0.02,
-      cloth('#3a2418', 0.4),
-      0.11,
-    ),
-  );
-  group.add(button(0, 0.79, 0.14));
-  return group;
-}
-
-function kurta(color) {
-  const group = new THREE.Group();
-  const body = [
-    [-0.18, 1.05],
-    [-0.68, 0.86],
-    [-0.94, -0.3],
-    [-0.7, -0.36],
-    [-0.52, 0.3],
-    [-0.66, -1.2],
-    [0.66, -1.2],
-    [0.52, 0.3],
-    [0.7, -0.36],
-    [0.94, -0.3],
-    [0.68, 0.86],
-    [0.18, 1.05],
-    [0, 0.96],
-  ];
-  group.add(extrude(body, 0.14, cloth(color)));
-  group.add(
-    extrude(
-      [
-        [-0.07, 0.96],
-        [0.07, 0.96],
-        [0.07, 0.15],
-        [-0.07, 0.15],
-      ],
-      0.02,
-      cloth('#e8a317', 0.4),
-      0.11,
-    ),
-  );
-  [0.82, 0.58, 0.34].forEach((y) => group.add(button(0, y, 0.14)));
-  return group;
-}
-
-function hanger() {
-  const group = new THREE.Group();
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 10, 32, Math.PI * 1.4), brass());
-  hook.position.y = HANGER_Y;
-  hook.rotation.z = -0.3;
-  group.add(hook);
-  const curve = new THREE.CatmullRomCurve3(
-    [
-      [-0.66, 0.9, 0],
-      [0, 1.22, 0],
-      [0.66, 0.9, 0],
-    ].map((p) => new THREE.Vector3(...p)),
-    false,
-    'catmullrom',
-    0.1,
-  );
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.03, 8), brass()));
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.18, 8), brass());
-  neck.position.y = 1.28;
-  group.add(neck);
-  return group;
-}
-
-const WARDROBE = [
-  [blazer, '#7a1f3d'],
-  [shirt, '#1f8a5b'],
-  [trousers, '#c9a27a'],
-  [kurta, '#e0602c'],
-  [blazer, '#2b2226'],
-  [shirt, '#f0b429'],
-  [kurta, '#7b4bb7'],
-  [shirt, '#d9485f'],
-];
 
 export default function Showroom({ className = '' }) {
   const host = useRef(null);
 
   useEffect(() => {
     const element = host.current;
+    if (!element) return undefined;
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     } catch {
-      return undefined; // Old device without 3D: the page still works.
+      return undefined;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     element.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-    scene.add(new THREE.HemisphereLight('#fff4e6', '#3a1020', 1.7));
-    const keyLight = new THREE.DirectionalLight('#ffe0ad', 2.2);
-    keyLight.position.set(3, 5, 6);
+    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+
+    // Studio Lighting (champagne key + electric teal rim + soft fill)
+    scene.add(new THREE.HemisphereLight('#ecfeff', '#071114', 1.45));
+    const keyLight = new THREE.DirectionalLight('#ffebc8', 2.6);
+    keyLight.position.set(5, 7, 6);
     scene.add(keyLight);
-    const rimLight = new THREE.PointLight('#ff6f91', 25);
-    rimLight.position.set(-5, 2, -1);
+    const rimLight = new THREE.PointLight('#2dd4bf', 34, 18);
+    rimLight.position.set(-5, 3, -3);
     scene.add(rimLight);
+    const warmAccent = new THREE.PointLight('#f5c77e', 24, 16);
+    warmAccent.position.set(4, -1, 3);
+    scene.add(warmAccent);
 
-    const rail = new THREE.Group();
-    const radius = 3;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.04, 12, 160), brass());
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = HANGER_Y + 0.13;
-    rail.add(ring);
-    const pieces = WARDROBE.map(([make, color], i) => {
-      const angle = (i / WARDROBE.length) * Math.PI * 2;
-      const piece = new THREE.Group();
-      piece.add(make(color), hanger());
-      piece.position.set(Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
-      piece.userData.angle = angle;
-      rail.add(piece);
-      return piece;
+    const brass = new THREE.MeshStandardMaterial({ color: '#e4a853', metalness: 0.9, roughness: 0.22 });
+    const matteDark = new THREE.MeshStandardMaterial({ color: '#1b1820', metalness: 0.45, roughness: 0.35 });
+    const cream = new THREE.MeshStandardMaterial({ color: '#f3ece0', roughness: 0.58, metalness: 0.04 });
+    const roseGold = new THREE.MeshStandardMaterial({ color: '#dfa796', metalness: 0.85, roughness: 0.25 });
+    const emerald = new THREE.MeshStandardMaterial({ color: '#1e6e54', roughness: 0.38, metalness: 0.15 });
+    const glass = new THREE.MeshPhysicalMaterial({
+      color: '#fff9f0',
+      roughness: 0.08,
+      metalness: 0.05,
+      transmission: 0.82,
+      thickness: 0.6,
+      ior: 1.5,
+      clearcoat: 1,
     });
-    scene.add(rail);
+    const perfumeLiquid = new THREE.MeshStandardMaterial({
+      color: '#d9933c',
+      roughness: 0.2,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.86,
+    });
 
-    const floor = new THREE.Mesh(
-      new THREE.RingGeometry(radius - 0.7, radius + 0.7, 96),
-      new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.22 }),
+    const stage = new THREE.Group();
+    scene.add(stage);
+
+    // Centerpiece: Sleek Velora Smart POS Terminal
+    const terminal = new THREE.Group();
+    const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.08, 0.12, 48), matteDark);
+    standBase.position.y = -1.2;
+    terminal.add(standBase);
+    const standTrim = new THREE.Mesh(new THREE.TorusGeometry(1.01, 0.025, 12, 64), brass);
+    standTrim.rotation.x = Math.PI / 2;
+    standTrim.position.y = -1.14;
+    terminal.add(standTrim);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.25, 0.22), brass);
+    arm.position.set(0, -0.58, -0.25);
+    arm.rotation.x = 0.22;
+    terminal.add(arm);
+
+    const screenBody = new THREE.Group();
+    screenBody.position.set(0, 0.12, 0.05);
+    screenBody.rotation.x = -0.14;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.72, 1.82, 0.12), matteDark);
+    screenBody.add(frame);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(2.78, 1.88, 0.05), brass);
+    bezel.position.z = -0.04;
+    screenBody.add(bezel);
+    const screenTex = makeScreenTexture();
+    const display = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.54, 1.66),
+      new THREE.MeshBasicMaterial({ map: screenTex }),
     );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -1.65;
-    scene.add(floor);
+    display.position.z = 0.065;
+    screenBody.add(display);
+    terminal.add(screenBody);
+    stage.add(terminal);
+
+    // Orbiting Universal Retail Objects
+    const orbit = new THREE.Group();
+    stage.add(orbit);
+
+    // 1. Luxury Boutique Shopping Bag (Fashion / Apparel)
+    const bag = new THREE.Group();
+    const bagBody = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.92, 0.36), cream);
+    bag.add(bagBody);
+    const bagStripe = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.14, 0.38), brass);
+    bagStripe.position.y = -0.28;
+    bag.add(bagStripe);
+    for (const s of [-0.14, 0.14]) {
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 10, 24, Math.PI), brass);
+      handle.position.set(0, 0.46, s);
+      bag.add(handle);
+    }
+
+    // 2. Glass Cosmetics / Perfume Bottle (Beauty & Cosmetics)
+    const perfume = new THREE.Group();
+    const bottle = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.78, 0.4), glass);
+    perfume.add(bottle);
+    const juice = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.56, 0.28), perfumeLiquid);
+    juice.position.y = -0.06;
+    perfume.add(juice);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.14, 24), brass);
+    neck.position.y = 0.45;
+    perfume.add(neck);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.28, 32), matteDark);
+    cap.position.y = 0.64;
+    perfume.add(cap);
+
+    // 3. Premium Gift / Apparel Box with Ribbon (Gifts / Multi-Category)
+    const giftBox = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.58, 0.82), emerald);
+    giftBox.add(box);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.16, 0.88), matteDark);
+    lid.position.y = 0.28;
+    giftBox.add(lid);
+    const ribA = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.66, 0.12), roseGold);
+    ribA.position.y = 0.03;
+    giftBox.add(ribA);
+    const ribB = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.66, 0.9), roseGold);
+    ribB.position.y = 0.03;
+    giftBox.add(ribB);
+    const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(0.12, 0.035, 48, 8, 2, 3), roseGold);
+    bow.position.y = 0.44;
+    bow.rotation.x = Math.PI / 2;
+    giftBox.add(bow);
+
+    // 4. Contactless Payment / Privilege Card
+    const cardTex = makeCardTexture();
+    const payCard = new THREE.Mesh(
+      new THREE.BoxGeometry(1.06, 0.66, 0.04),
+      [
+        brass,
+        brass,
+        brass,
+        brass,
+        new THREE.MeshStandardMaterial({ map: cardTex, roughness: 0.25, metalness: 0.6 }),
+        matteDark,
+      ],
+    );
+    payCard.rotation.set(0.15, -0.3, 0.12);
+
+    // 5. Smart Retail Hang Tag (Barcodes & Pricing)
+    const tagTex = makeBarcodeTexture();
+    const hangTag = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.82, 0.04),
+      [
+        brass,
+        brass,
+        brass,
+        brass,
+        new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.4 }),
+        cream,
+      ],
+    );
+    hangTag.rotation.z = -0.18;
+
+    const orbitItems = [bag, perfume, giftBox, payCard, hangTag];
+    const radius = 2.95;
+    orbitItems.forEach((obj, i) => {
+      const a = (i / orbitItems.length) * Math.PI * 2;
+      obj.position.set(Math.sin(a) * radius, (i % 2 === 0 ? 0.25 : -0.2), Math.cos(a) * radius);
+      obj.userData.angle = a;
+      obj.userData.baseY = obj.position.y;
+      orbit.add(obj);
+    });
+
+    // Subtle concentric orbital halo rings
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.015, 10, 140), brass);
+    ring1.rotation.x = Math.PI / 2;
+    ring1.position.y = -0.85;
+    stage.add(ring1);
+    const ring2 = new THREE.Mesh(
+      new THREE.TorusGeometry(radius + 0.55, 0.009, 8, 140),
+      new THREE.MeshBasicMaterial({ color: '#2dd4bf', transparent: true, opacity: 0.42 }),
+    );
+    ring2.rotation.x = Math.PI / 2 - 0.18;
+    ring2.position.y = 0.05;
+    stage.add(ring2);
+
+    // Soft ambient light dust
+    const count = 110;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 1.8 + Math.random() * 4.0;
+      pos[i * 3] = Math.cos(a) * r;
+      pos[i * 3 + 1] = -1.8 + Math.random() * 4.2;
+      pos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pMat = new THREE.PointsMaterial({
+      color: '#fce2a6',
+      size: 0.045,
+      transparent: true,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // Declare camera state BEFORE resize() to avoid TDZ errors!
+    let baseCamY = 1.35;
+    let pointerX = 0;
+    let pointerY = 0;
+    let dragX = null;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cruise = still ? 0 : 0.003;
+    let speed = cruise;
 
     const resize = () => {
       const { clientWidth: width, clientHeight: height } = element;
       if (!width || !height) return;
       renderer.setSize(width, height);
       camera.aspect = width / height;
-      // Narrow screens need the camera further back to keep the rail in view.
-      const distance = Math.max(10.5, 9.5 / Math.min(camera.aspect, 1.4));
-      camera.position.set(0, distance * 0.18, distance);
-      camera.lookAt(0, -0.1, 0);
+      const distance = Math.max(9.2, 8.2 / Math.min(camera.aspect, 1.4));
+      baseCamY = distance * 0.16;
+      camera.position.set(0, baseCamY, distance);
+      camera.lookAt(0, -0.05, 0);
       camera.updateProjectionMatrix();
     };
     const observer = new ResizeObserver(resize);
     observer.observe(element);
     resize();
 
-    // Drag to spin; it keeps a little momentum.
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const cruise = still ? 0 : 0.0032;
-    let speed = cruise;
-    let dragX = null;
     const down = (e) => {
       dragX = e.clientX;
       element.setPointerCapture(e.pointerId);
     };
     const move = (e) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.9;
+        pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.85;
+      }
       if (dragX === null) return;
-      const delta = (e.clientX - dragX) * 0.006;
-      rail.rotation.y += delta;
+      const delta = (e.clientX - dragX) * 0.0065;
+      orbit.rotation.y += delta;
       speed = delta;
       dragX = e.clientX;
     };
@@ -321,14 +400,21 @@ export default function Showroom({ className = '' }) {
 
     renderer.setAnimationLoop((ms) => {
       if (dragX === null) {
-        rail.rotation.y += speed;
+        orbit.rotation.y += speed;
         speed += (cruise - speed) * 0.04;
       }
       const time = still ? 0 : ms / 1000;
-      pieces.forEach((piece, i) => {
-        // Each garment turns its face towards the shopper and sways a little on its hanger.
-        piece.rotation.y = -rail.rotation.y + Math.sin(piece.userData.angle + rail.rotation.y) * 0.55;
-        piece.rotation.z = Math.sin(time * 1.4 + i) * 0.025;
+      if (!still) {
+        terminal.position.y = Math.sin(time * 0.85) * 0.07;
+        terminal.rotation.y += (pointerX * 0.35 - terminal.rotation.y) * 0.05;
+        particles.rotation.y = -time * 0.05;
+        ring2.rotation.z = time * 0.12;
+        camera.position.y += (baseCamY - pointerY - camera.position.y) * 0.05;
+        camera.lookAt(0, -0.05, 0);
+      }
+      orbitItems.forEach((obj, i) => {
+        obj.rotation.y = -orbit.rotation.y + Math.sin(time * 0.8 + i) * 0.45;
+        obj.position.y = obj.userData.baseY + Math.sin(time * 1.2 + i * 1.3) * 0.16;
       });
       renderer.render(scene, camera);
     });
@@ -340,9 +426,13 @@ export default function Showroom({ className = '' }) {
       element.removeEventListener('pointermove', move);
       element.removeEventListener('pointerup', up);
       element.removeEventListener('pointercancel', up);
+      screenTex.dispose();
+      cardTex.dispose();
+      tagTex.dispose();
       scene.traverse((object) => {
         object.geometry?.dispose();
-        object.material?.dispose();
+        if (Array.isArray(object.material)) object.material.forEach((m) => m.dispose());
+        else object.material?.dispose();
       });
       renderer.dispose();
       renderer.domElement.remove();

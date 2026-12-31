@@ -10,6 +10,10 @@ export function useData(path, initial = []) {
   latest.current = path;
 
   const reload = useCallback(async () => {
+    if (!path) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const result = await api(path);

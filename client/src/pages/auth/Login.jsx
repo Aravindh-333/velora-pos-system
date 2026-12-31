@@ -85,10 +85,12 @@ export default function Login({ onLogin }) {
         </button>
         <div className="row between">
           <a href="#/forgot">Forgot password?</a>
-          {mode === 'code' && sent && (
+          {mode === 'code' && sent ? (
             <button type="button" className="link" disabled={wait > 0} onClick={sendCode}>
               {wait ? `Send again in ${wait}s` : 'Send again'}
             </button>
+          ) : (
+            <a href="#/signup">Create new shop</a>
           )}
         </div>
       </form>

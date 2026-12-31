@@ -34,9 +34,12 @@ export default function Account({ me, refresh }) {
           <PasswordForm />
         </div>
         <div className="panel">
-          <h3>Colours</h3>
-          <p>Pick a look for this device.</p>
+          <h3>Appearance & Theme Studio</h3>
+          <p>Quick pick a palette here, or open the full Theme Studio for custom colors and typography.</p>
           <ThemePicker />
+          <a className="button" href="#/themes">
+            Open Theme Studio
+          </a>
         </div>
       </div>
     </Page>

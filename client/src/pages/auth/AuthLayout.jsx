@@ -5,17 +5,23 @@ export default function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="auth">
       <div className="auth-art">
-        <a href="#/welcome">
-          <ArrowLeft size={17} /> Back
+        <a href="#/welcome" className="auth-back">
+          <ArrowLeft size={16} /> Velora POS
         </a>
         <Showroom />
-        <p>Drag the rail to turn it.</p>
+        <p className="auth-art-caption">Drag to orbit · One POS for apparel, cosmetics, boutiques & retail</p>
       </div>
       <div className="auth-side">
         <div className="auth-card">
-          <img src="/icon.svg" alt="" />
+          <div className="auth-brand-row">
+            <img src="/icon.svg" alt="Velora POS" />
+            <div>
+              <b>Velora POS</b>
+              <small>Smart Retail Platform</small>
+            </div>
+          </div>
           <h1>{title}</h1>
-          {subtitle && <p>{subtitle}</p>}
+          {subtitle && <p className="auth-subtitle">{subtitle}</p>}
           {children}
         </div>
       </div>

@@ -20,12 +20,18 @@ people.get(
   ),
 );
 
-const readCustomer = (b) => [str(b.name, 'Name'), phone(b.phone), str(b.place, 'Place', { optional: true }), Boolean(b.whatsapp_opt_in)];
+const readCustomer = (b) => [
+  str(b.name, 'Name'),
+  phone(b.phone),
+  str(b.place, 'Place', { optional: true }),
+  Boolean(b.whatsapp_opt_in),
+  JSON.stringify(b.measurements && typeof b.measurements === 'object' ? b.measurements : {}),
+];
 people.post(
   '/customers',
   route(ROLES.sell, async ({ q, body, shop }) =>
     q
-      .one('INSERT INTO customers(shop_id,name,phone,place,whatsapp_opt_in) VALUES($1,$2,$3,$4,$5) RETURNING *', [
+      .one('INSERT INTO customers(shop_id,name,phone,place,whatsapp_opt_in,measurements) VALUES($1,$2,$3,$4,$5,$6) RETURNING *', [
         shop.id,
         ...readCustomer(body),
       ])
@@ -37,7 +43,7 @@ people.put(
   route(ROLES.sell, async ({ q, req, body, audit }) => {
     found(
       await q
-        .one('UPDATE customers SET name=$2,phone=$3,place=$4,whatsapp_opt_in=$5 WHERE id=$1 RETURNING id', [
+        .one('UPDATE customers SET name=$2,phone=$3,place=$4,whatsapp_opt_in=$5,measurements=$6 WHERE id=$1 RETURNING id', [
           int(req.params.id, 'Customer'),
           ...readCustomer(body),
         ])

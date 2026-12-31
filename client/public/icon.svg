@@ -1,5 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#8a1f47"/>
-  <path d="M176 112l48-20 32 34 32-34 48 20 76 68-48 60-32-24v196H180V216l-32 24-48-60z" fill="#f0ac1c"/>
-  <path d="M256 126l-24 26 14 26-16 130 26 32 26-32-16-130 14-26z" fill="#470e27"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="6" x2="120" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#11242A"/>
+      <stop offset="55%" stop-color="#0A1519"/>
+      <stop offset="100%" stop-color="#060D10"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="28%" r="62%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vLeft" x1="22" y1="26" x2="68" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#99F6E4"/>
+      <stop offset="48%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="vRight" x1="106" y1="26" x2="60" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="50%" stop-color="#F5C77E"/>
+      <stop offset="100%" stop-color="#C2862F"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#2DD4BF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#F5C77E" stop-opacity="0.65"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <rect width="128" height="128" rx="30" fill="url(#glow)"/>
+  <rect x="4" y="4" width="120" height="120" rx="26" stroke="url(#ring)" stroke-width="2"/>
+  <path d="M24 32 L45 32 L68 92 L58 102 L24 32 Z" fill="url(#vLeft)"/>
+  <path d="M104 32 L83 32 L58 102 L70 102 L104 32 Z" fill="url(#vRight)"/>
+  <path d="M64 25 L71 36 L64 47 L57 36 Z" fill="#F1F7F8"/>
+  <path d="M64 25 L71 36 L64 36 Z" fill="#2DD4BF" fill-opacity="0.85"/>
 </svg>

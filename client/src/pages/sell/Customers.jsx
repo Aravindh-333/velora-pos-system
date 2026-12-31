@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Gift, Sparkles, UserPlus, Users } from 'lucide-react';
+import { Gift, Ruler, Sparkles, UserPlus, Users } from 'lucide-react';
 import { post, put } from '../../lib/api.js';
 import { rupees, dateTime } from '../../lib/format.js';
 import { useData } from '../../lib/hooks.js';
@@ -7,11 +7,23 @@ import { Avatar, Badge, Chips, DataTable, FormModal, Page, SearchBox, Stat } fro
 import TagModal from '../../components/TagModal.jsx';
 import { customerFields } from './customerFields.js';
 
+const MEASURE_FIELDS = [
+  { name: 'collar', label: 'Collar (in)' },
+  { name: 'chest', label: 'Chest (in)' },
+  { name: 'shoulder', label: 'Shoulder (in)' },
+  { name: 'sleeve', label: 'Sleeve (in)' },
+  { name: 'waist', label: 'Waist (in)' },
+  { name: 'hip', label: 'Hip (in)' },
+  { name: 'inseam', label: 'Inseam / Length (in)' },
+  { name: 'fit', label: 'Fit preference', type: 'select', options: [['Slim', 'Slim Fit'], ['Regular', 'Regular Fit'], ['Relaxed', 'Relaxed Fit'], ['Tailored', 'Tailored Bespoke']] },
+];
+
 export default function Customers({ me }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [customers, reload] = useData('/customers?search=' + encodeURIComponent(search));
   const [editing, setEditing] = useState(null);
+  const [measuring, setMeasuring] = useState(null);
   const [card, setCard] = useState(null);
   const goal = me.shop.settings.giftPoints;
   const rows = customers.filter((c) => filter === 'all' || (filter === 'new' ? c.is_new : c.points >= goal));
@@ -80,6 +92,9 @@ export default function Customers({ me }) {
             label: '',
             render: (r) => (
               <div className="row nowrap">
+                <button onClick={() => setMeasuring(r)} title="Body measurements">
+                  <Ruler size={14} /> Fit
+                </button>
                 <button onClick={() => setEditing(r)}>Edit</button>
                 <button onClick={() => setCard(r)}>Card</button>
               </div>
@@ -96,7 +111,20 @@ export default function Customers({ me }) {
           onClose={() => setEditing(null)}
         />
       )}
-      {card && <TagModal title={card.name} sub="Loyalty card" code={'CU' + card.phone} onClose={() => setCard(null)} />}
+      {measuring && (
+        <FormModal
+          title={`${measuring.name} — Measurements`}
+          fields={MEASURE_FIELDS}
+          initial={measuring.measurements || {}}
+          onSubmit={async (values) => {
+            await put(`/customers/${measuring.id}`, { ...measuring, measurements: values });
+            reload();
+          }}
+          onClose={() => setMeasuring(null)}
+          success="Measurements saved"
+        />
+      )}
+      {card && <TagModal title={card.name} sub="Loyalty card" code={'CU' + card.phone} flipCard shopName={me.shop.name} points={card.points} onClose={() => setCard(null)} />}
     </Page>
   );
 }

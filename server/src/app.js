@@ -15,6 +15,8 @@ import { reports } from './routes/reports.js';
 import { admin } from './routes/admin.js';
 import { attendance } from './routes/attendance.js';
 import { analytics } from './routes/analytics.js';
+import { features } from './routes/features.js';
+import { retail } from './routes/retail.js';
 
 export function createApp() {
   const app = express();
@@ -46,7 +48,7 @@ export function createApp() {
   });
   app.use('/api/auth', auth);
   app.use('/api/vendor', vendor);
-  app.use('/api', catalog, billing, people, offers, reports, admin, attendance, analytics);
+  app.use('/api', catalog, billing, people, offers, reports, admin, attendance, analytics, features, retail);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
   const dist = path.join(ROOT, 'client/dist');
   if (fs.existsSync(dist)) {

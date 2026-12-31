@@ -13,6 +13,7 @@ export default function Bills({ me }) {
   const [bills, reload] = useData('/bills?search=' + encodeURIComponent(search));
   const [viewing, setViewing] = useState(null);
   const [returning, setReturning] = useState(null);
+  const [returnMode, setReturnMode] = useState('return');
   const canReturn = ['owner', 'manager'].includes(me.user.role);
   const open = (id, setter) => run(async () => setter(await api('/bills/' + id)));
   const rows = bills.filter((b) => !status || b.status === status);
@@ -57,14 +58,34 @@ export default function Bills({ me }) {
             render: (r) => (
               <div className="row nowrap">
                 <button onClick={() => open(r.id, setViewing)}>View</button>
-                {canReturn && r.status !== 'returned' && <button onClick={() => open(r.id, setReturning)}>Return</button>}
+                {canReturn && r.status !== 'returned' && (
+                  <>
+                    <button
+                      className="gold"
+                      onClick={() => {
+                        setReturnMode('exchange');
+                        open(r.id, setReturning);
+                      }}
+                    >
+                      Exchange
+                    </button>
+                    <button
+                      onClick={() => {
+                        setReturnMode('return');
+                        open(r.id, setReturning);
+                      }}
+                    >
+                      Return
+                    </button>
+                  </>
+                )}
               </div>
             ),
           },
         ]}
       />
       {viewing && <ReceiptModal shop={me.shop} bill={viewing} onClose={() => setViewing(null)} />}
-      {returning && <ReturnModal bill={returning} onClose={() => setReturning(null)} onDone={reload} />}
+      {returning && <ReturnModal bill={returning} mode={returnMode} onClose={() => setReturning(null)} onDone={reload} />}
     </Page>
   );
 }

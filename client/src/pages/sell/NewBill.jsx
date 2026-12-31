@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
-import { Banknote, Camera, CreditCard, Minus, Plus, ScanBarcode, Shirt, Smartphone, Split, UserPlus, X } from 'lucide-react';
+import { Banknote, Camera, CreditCard, Minus, PauseCircle, PlayCircle, Plus, ScanBarcode, Shirt, Smartphone, Split, Trash2, UserPlus, X } from 'lucide-react';
+import { useEffect } from 'react';
 import { computeBill, pointsFor } from '../../../../shared/pricing.js';
-import { api, post } from '../../lib/api.js';
-import { rupees, toPaise } from '../../lib/format.js';
+import { api, post, remove } from '../../lib/api.js';
+import { fromPaise, rupees, toPaise } from '../../lib/format.js';
 import { useData, useScanner } from '../../lib/hooks.js';
 import { run, toast } from '../../lib/toast.js';
-import { Chips, FormModal, SearchBox } from '../../components/ui.jsx';
+import { Chips, FormModal, Modal, SearchBox } from '../../components/ui.jsx';
 import CameraScanner from '../../components/CameraScanner.jsx';
 import ReceiptModal from '../../components/Receipt.jsx';
 import CustomerFinder from './CustomerFinder.jsx';
@@ -50,7 +51,33 @@ export default function NewBill({ me }) {
   const [camera, setCamera] = useState(false);
   const [adding, setAdding] = useState(false);
   const [done, setDone] = useState(null);
+  const [heldBills, reloadHeld] = useData('/held-bills');
+  const [showHeld, setShowHeld] = useState(false);
+  const [exchangeNote, setExchangeNote] = useState(null);
   const cart = useRef(null);
+  const scanRef = useRef(null);
+
+  // Pick up 1-step exchange credit passed from Bills & Returns (no duplicate imports needed)
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('velora.exchange');
+      if (!raw) return;
+      sessionStorage.removeItem('velora.exchange');
+      const ex = JSON.parse(raw);
+      if (ex?.credit) {
+        setDiscount(String(fromPaise(ex.credit)));
+        setExchangeNote(`Exchange credit ${rupees(ex.credit)} from ${ex.invoice}`);
+        if (ex.customer) setCustomer(ex.customer);
+        if (ex.salesmanId) {
+          const foundStaff = staff.find((s) => s.id === ex.salesmanId);
+          if (foundStaff) setSalesman(foundStaff);
+        }
+        toast(`Exchange credit ${rupees(ex.credit)} applied`);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [staff]);
 
   // A changed bill gets a new key, so only an exact retry is treated as the same bill.
   const changed = () => {
@@ -113,8 +140,66 @@ export default function NewBill({ me }) {
     setDiscount('');
     setSplit(null);
     setMethod('cash');
+    setExchangeNote(null);
     setRequestKey(newRequestKey());
   };
+
+  const holdBill = async () => {
+    if (!items.length) return;
+    const label = customer ? customer.name : `${items.length} item(s) · ${rupees(bill.total)}`;
+    if (
+      await run(
+        () =>
+          post('/held-bills', {
+            label,
+            customerId: customer?.id,
+            salesmanId: salesman?.id,
+            discount: toPaise(discount),
+            items,
+          }),
+        'Bill parked',
+      )
+    ) {
+      reset();
+      reloadHeld();
+    }
+  };
+
+  const resumeHeld = async (h) => {
+    setItems(Array.isArray(h.items) ? h.items : []);
+    setDiscount(h.discount ? String(fromPaise(h.discount)) : '');
+    setCustomer(
+      h.customer_id
+        ? { id: h.customer_id, name: h.customer_name, phone: h.customer_phone, points: h.customer_points || 0 }
+        : null,
+    );
+    setSalesman(h.salesman_id ? staff.find((s) => s.id === h.salesman_id) || null : null);
+    setShowHeld(false);
+    changed();
+    await remove(`/held-bills/${h.id}`).catch(() => {});
+    reloadHeld();
+    toast('Parked bill resumed');
+  };
+
+  const discardHeld = async (id) => {
+    if (await run(() => remove(`/held-bills/${id}`), 'Parked bill discarded')) reloadHeld();
+  };
+
+  // Keyboard shortcuts: F2 Hold, F4 Focus Scan
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'F2' && items.length) {
+        e.preventDefault();
+        holdBill();
+      }
+      if (e.key === 'F4') {
+        e.preventDefault();
+        scanRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const pay = async () => {
     setBusy(true);
     await run(async () => {
@@ -153,6 +238,7 @@ export default function NewBill({ me }) {
         >
           <ScanBarcode size={26} aria-hidden="true" />
           <input
+            ref={scanRef}
             autoFocus
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -163,7 +249,17 @@ export default function NewBill({ me }) {
           <button type="button" onClick={() => setCamera(true)}>
             <Camera size={17} /> Camera
           </button>
+          {heldBills.length > 0 && (
+            <button type="button" className="gold" onClick={() => setShowHeld(true)}>
+              <PlayCircle size={17} /> Parked ({heldBills.length})
+            </button>
+          )}
         </form>
+        <div className="shortcut-bar">
+          <span><kbd>F2</kbd> Park bill</span>
+          <span><kbd>F4</kbd> Scan barcode</span>
+          <span><kbd>Ctrl K</kbd> Search anything</span>
+        </div>
         <div className="row between">
           <Chips label="Category" value={category} onChange={setCategory} options={[['', 'All'], ...categories.map((c) => [c, c])]} />
           <SearchBox value={search} onChange={setSearch} placeholder="Search products" />
@@ -189,9 +285,24 @@ export default function NewBill({ me }) {
 
       <aside className="cart" ref={cart}>
         <header>
-          <h2>Current bill</h2>
-          <small>Cashier: {me.user.name}</small>
+          <div>
+            <h2>Current bill</h2>
+            <small>Cashier: {me.user.name}</small>
+          </div>
+          {items.length > 0 && (
+            <button type="button" onClick={holdBill} title="Park bill (F2)">
+              <PauseCircle size={15} /> Hold
+            </button>
+          )}
         </header>
+        {exchangeNote && (
+          <div className="notice row between">
+            <small><b>{exchangeNote}</b></small>
+            <button type="button" className="icon" onClick={() => setExchangeNote(null)} aria-label="Clear notice">
+              <X size={14} />
+            </button>
+          </div>
+        )}
 
         {customer ? (
           <div className="chosen">
@@ -375,6 +486,31 @@ export default function NewBill({ me }) {
         />
       )}
       {done && <ReceiptModal shop={me.shop} bill={done} onClose={() => setDone(null)} />}
+      {showHeld && (
+        <Modal title="Parked bills" onClose={() => setShowHeld(false)}>
+          <div className="held-list">
+            {heldBills.map((h) => (
+              <div key={h.id} className="held-item">
+                <div>
+                  <b>{h.label}</b>
+                  <small>
+                    {Array.isArray(h.items) ? h.items.length : 0} item(s) · by {h.parked_by}
+                  </small>
+                </div>
+                <div className="row nowrap">
+                  <button type="button" className="primary" onClick={() => resumeHeld(h)}>
+                    <PlayCircle size={15} /> Resume
+                  </button>
+                  <button type="button" className="icon danger" onClick={() => discardHeld(h.id)} aria-label="Discard">
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {!heldBills.length && <p className="empty">No parked bills.</p>}
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

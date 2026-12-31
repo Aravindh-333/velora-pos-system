@@ -106,6 +106,7 @@ function VendorLogin({ onDone }) {
             <input
               type={type}
               required
+              autoComplete={key === 'password' ? 'current-password' : key === 'loginId' ? 'username' : 'one-time-code'}
               value={form[key]}
               inputMode={key === 'otp' ? 'numeric' : undefined}
               onChange={(e) =>
@@ -234,7 +235,7 @@ export default function Vendor() {
   return (
     <main className="solo">
       <Page
-        title="VELORA POS - Vendor Console"
+        title="Velora POS — Vendor Console"
         subtitle="SaaS management, shops, subscriptions and revenue"
         actions={
           <>

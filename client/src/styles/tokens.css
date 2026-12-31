@@ -1,69 +1,44 @@
-/* Colour themes. The pinstripe is the shared pattern, taken from suit cloth. */
+/* Velora POS — Design Tokens.
+   Signature default: Midnight Teal & Champagne Gold (clean, high-contrast modern retail SaaS). */
 :root,
-[data-theme='wine'] {
-  --brand: #8a1f47;
-  --brand-deep: #470e27;
-  --brand-soft: #fbe8ee;
-  --accent: #f0ac1c;
-  --accent-ink: #2a1520;
-  --ground: #fdf7f8;
-  --line: #efdfe4;
-  --ink: #2a1520;
-  --muted: #745d66;
-}
-[data-theme='emerald'] {
-  --brand: #12694a;
-  --brand-deep: #0a3527;
-  --brand-soft: #e2f2ea;
-  --accent: #e8b84a;
-  --accent-ink: #12261d;
-  --ground: #f5faf7;
-  --line: #d9eae1;
-  --ink: #12261d;
-  --muted: #52685c;
-}
-[data-theme='sunset'] {
-  --brand: #ad3812;
-  --brand-deep: #5f1c0b;
-  --brand-soft: #fde8e0;
-  --accent: #f77fa0;
-  --accent-ink: #33101a;
-  --ground: #fff8f5;
-  --line: #f3ded5;
-  --ink: #331610;
-  --muted: #7a5c54;
-}
-[data-theme='noir'] {
-  --brand: #2a2326;
-  --brand-deep: #141112;
-  --brand-soft: #eeeae7;
-  --accent: #dcab2e;
-  --accent-ink: #1c1718;
-  --ground: #f8f6f4;
-  --line: #e4ddd8;
-  --ink: #1c1718;
-  --muted: #6a605c;
+[data-theme='midnight-teal'] {
+  --brand: #2dd4bf;
+  --brand-deep: #070f12;
+  --brand-soft: #142c33;
+  --brand-ink: #041314;
+  --accent: #f5c77e;
+  --accent-ink: #171209;
+  --ground: #091316;
+  --panel: #101f24;
+  --sidebar: #070f12;
+  --sidebar-ink: #edf6f7;
+  --line: #1d353c;
+  --ink: #f1f7f8;
+  --muted: #8ba6ad;
+  --green: #34d399;
+  --amber: #f5c77e;
+  --red: #fb7185;
+  --tone-0: #2dd4bf;
+  --tone-1: #f5c77e;
+  --tone-2: #34d399;
+  --tone-3: #818cf8;
+  --tone-4: #fb923c;
+  --tint-0: #112d2f;
+  --tint-1: #2b2416;
+  --tint-2: #102a22;
+  --tint-3: #1b203a;
+  --tint-4: #2d1f18;
 }
 
 :root {
-  --panel: #fff;
-  --green: #17704a;
-  --amber: #8f5d00;
-  --red: #b3261e;
-  --tone-0: #8a1f47;
-  --tone-1: #f0ac1c;
-  --tone-2: #17704a;
-  --tone-3: #6a3fa5;
-  --tone-4: #bd4d1c;
-  --tint-0: #fbe6ed;
-  --tint-1: #fdf0d0;
-  --tint-2: #e0f3ea;
-  --tint-3: #efe7f9;
-  --tint-4: #fde8de;
-  --pinstripe: repeating-linear-gradient(100deg, transparent 0 15px, rgb(255 255 255 / 0.055) 15px 16px);
-  --radius: 10px;
-  --radius-panel: 16px;
-  --lift: 0 10px 26px -18px rgb(80 20 45 / 0.5);
+  --pinstripe: none;
+  --glass: color-mix(in srgb, var(--panel) 84%, transparent);
+  --radius: 12px;
+  --radius-panel: 18px;
+  --lift: 0 22px 50px -22px rgb(0 0 0 / 0.65);
+  --shadow-soft: 0 10px 30px -18px rgb(0 0 0 / 0.5);
   --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --body: 'Manrope Variable', system-ui, sans-serif;
+  --font-size: 14px;
+  --font-weight: 500;
 }

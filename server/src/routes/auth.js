@@ -4,6 +4,7 @@ import { db } from '../db.js';
 import { attempt, startSession, securityEvent, sha256, strongPassword, hashPassword, checkPassword, fail } from '../security.js';
 import { loadUser, settingsOf, str, email } from '../util.js';
 import { otpRoutes } from './otp.js';
+import { signupRoutes } from './signup.js';
 
 export const auth = Router();
 export const loginLimit = rateLimit({
@@ -102,3 +103,4 @@ auth.post(
 );
 
 auth.use(otpRoutes);
+auth.use(signupRoutes);
