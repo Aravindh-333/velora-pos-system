@@ -42,3 +42,42 @@
   --font-size: 14px;
   --font-weight: 500;
 }
+
+/* PERMANENT FIXED THEME FOR PUBLIC, AUTH & VENDOR PAGES.
+   Changing themes inside the shop workspace NEVER alters these screens. */
+.public-surface {
+  --brand: #2dd4bf !important;
+  --brand-deep: #050b0e !important;
+  --brand-soft: #10252b !important;
+  --brand-ink: #041314 !important;
+  --accent: #f5c77e !important;
+  --accent-ink: #171209 !important;
+  --ground: #060d10 !important;
+  --panel: #0c171c !important;
+  --sidebar: #050b0e !important;
+  --sidebar-ink: #edf6f7 !important;
+  --line: #193038 !important;
+  --ink: #f1f7f8 !important;
+  --muted: #8ca8af !important;
+  --green: #34d399 !important;
+  --amber: #f5c77e !important;
+  --red: #fb7185 !important;
+  --tone-0: #2dd4bf !important;
+  --tone-1: #f5c77e !important;
+  --tone-2: #34d399 !important;
+  --tone-3: #818cf8 !important;
+  --tone-4: #fb923c !important;
+  --tint-0: #0f292b !important;
+  --tint-1: #282114 !important;
+  --tint-2: #0e261f !important;
+  --tint-3: #181c33 !important;
+  --tint-4: #291c15 !important;
+  --display: 'Bricolage Grotesque Variable', system-ui, sans-serif !important;
+  --body: 'Manrope Variable', system-ui, sans-serif !important;
+  color: var(--ink);
+  background: var(--ground);
+  font-family: var(--body);
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 100vh;
+}

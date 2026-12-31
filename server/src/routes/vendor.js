@@ -486,65 +486,149 @@ vendor.post(
   guarded(async (req) => {
     const shopId = int(req.body.shopId, 'Shop');
     const planId = int(req.body.planId, 'Plan');
+    const activateNow = req.body.activateNow !== false;
 
     try {
       return await tx(null, async (q) => {
         const shop = await q.one(
-          'SELECT id,status FROM shops WHERE id=$1',
+          'SELECT id,status,license_expires FROM shops WHERE id=$1',
           [shopId],
         );
-
         if (!shop) fail('Shop not found', 404);
 
-        if (shop.status !== 'active') {
-          fail('Cannot assign a subscription to a suspended shop');
-        }
-
         const plan = await q.one(
-          'SELECT id,active FROM subscription_plans WHERE id=$1',
+          'SELECT id,active,price_paise,duration_days FROM subscription_plans WHERE id=$1',
           [planId],
         );
-
         if (!plan || !plan.active) {
           fail('Plan not found or inactive', 404);
         }
 
+        // Expire any previous pending/active subscription if activating a new one right now
+        if (activateNow) {
+          await q(
+            `UPDATE shop_subscriptions SET status='expired', updated_at=now()
+             WHERE shop_id=$1 AND status IN ('pending','active')`,
+            [shopId],
+          );
+          const now = new Date();
+          const ends = new Date(now.getTime() + plan.duration_days * 86400e3);
+          const endsDate = ends.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+          const subscription = await q.one(
+            `INSERT INTO shop_subscriptions(shop_id,plan_id,status,starts_at,ends_at,updated_at)
+             VALUES($1,$2,'active',$3,$4,now())
+             RETURNING *`,
+            [shopId, planId, now.toISOString(), ends.toISOString()],
+          );
+          await q(
+            `UPDATE shops SET status='active', license_expires=$2::date WHERE id=$1`,
+            [shopId, endsDate],
+          );
+          await q(
+            `INSERT INTO payment_transactions(shop_id,subscription_id,provider,provider_order_id,provider_payment_id,amount_paise,currency,status,paid_at)
+             VALUES($1,$2,'manual',$3,$4,$5,'INR','paid',now())`,
+            [
+              shopId,
+              subscription.id,
+              `VLR-ORD-${subscription.id}-${Date.now()}`,
+              `VLR-PAY-${subscription.id}-${Date.now()}`,
+              plan.price_paise,
+            ],
+          );
+          await securityEvent(req, 'subscription_activated', { shopId });
+          return subscription;
+        }
+
         const existing = await q.one(
           `SELECT id FROM shop_subscriptions
-           WHERE shop_id=$1
-           AND status IN ('pending','active')
-           LIMIT 1`,
+           WHERE shop_id=$1 AND status IN ('pending','active') LIMIT 1`,
           [shopId],
         );
-
         if (existing) {
-          fail(
-            'This shop already has a pending or active subscription',
-            409,
-          );
+          fail('This shop already has a pending or active subscription', 409);
         }
 
         const subscription = await q.one(
-          `INSERT INTO shop_subscriptions(
-            shop_id,plan_id,status
-          )
-          VALUES($1,$2,'pending')
-          RETURNING *`,
+          `INSERT INTO shop_subscriptions(shop_id,plan_id,status)
+           VALUES($1,$2,'pending') RETURNING *`,
           [shopId, planId],
         );
-
         return subscription;
       });
     } catch (error) {
       if (error.code === '23505') {
-        fail(
-          'This shop already has a pending or active subscription',
-          409,
-        );
+        fail('This shop already has a pending or active subscription', 409);
       }
-
       throw error;
     }
+  }),
+);
+
+vendor.post(
+  '/subscriptions/:id/activate',
+  guarded(async (req) => {
+    const id = int(req.params.id, 'Subscription');
+    return tx(null, async (q) => {
+      const sub = await q.one('SELECT * FROM shop_subscriptions WHERE id=$1', [id]);
+      if (!sub) fail('Subscription not found', 404);
+      const plan = await q.one('SELECT * FROM subscription_plans WHERE id=$1', [sub.plan_id]);
+      if (!plan) fail('Plan not found', 404);
+
+      await q(
+        `UPDATE shop_subscriptions SET status='expired', updated_at=now()
+         WHERE shop_id=$1 AND id<>$2 AND status IN ('pending','active')`,
+        [sub.shop_id, id],
+      );
+      const now = new Date();
+      const ends = new Date(now.getTime() + plan.duration_days * 86400e3);
+      const endsDate = ends.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+      const updated = await q.one(
+        `UPDATE shop_subscriptions SET status='active', starts_at=$2, ends_at=$3, updated_at=now()
+         WHERE id=$1 RETURNING *`,
+        [id, now.toISOString(), ends.toISOString()],
+      );
+      await q(
+        `UPDATE shops SET status='active', license_expires=$2::date WHERE id=$1`,
+        [sub.shop_id, endsDate],
+      );
+      await q(
+        `INSERT INTO payment_transactions(shop_id,subscription_id,provider,provider_order_id,provider_payment_id,amount_paise,currency,status,paid_at)
+         VALUES($1,$2,'manual',$3,$4,$5,'INR','paid',now())`,
+        [
+          sub.shop_id,
+          id,
+          `VLR-ORD-${id}-${Date.now()}`,
+          `VLR-PAY-${id}-${Date.now()}`,
+          plan.price_paise,
+        ],
+      );
+      await securityEvent(req, 'subscription_activated', { shopId: sub.shop_id });
+      return updated;
+    });
+  }),
+);
+
+vendor.post(
+  '/subscriptions/:id/cancel',
+  guarded(async (req) => {
+    const id = int(req.params.id, 'Subscription');
+    return tx(null, async (q) => {
+      const sub = await q.one('SELECT * FROM shop_subscriptions WHERE id=$1', [id]);
+      if (!sub) fail('Subscription not found', 404);
+      const updated = await q.one(
+        `UPDATE shop_subscriptions SET status='cancelled', ends_at=now(), updated_at=now()
+         WHERE id=$1 RETURNING *`,
+        [id],
+      );
+      await q(`UPDATE shops SET status='suspended' WHERE id=$1`, [sub.shop_id]);
+      await q(
+        `DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE shop_id=$1)`,
+        [sub.shop_id],
+      );
+      await securityEvent(req, 'subscription_cancelled', { shopId: sub.shop_id, severity: 'high' });
+      return updated;
+    });
   }),
 );
 

@@ -2,103 +2,140 @@ import {
   ArrowRight,
   BarChart3,
   Building2,
+  CheckCircle2,
   CreditCard,
   Layers,
+  Lock,
   Palette,
   ScanBarcode,
   ShieldCheck,
   Sparkles,
   Store,
+  Zap,
 } from 'lucide-react';
 import Showroom from '../../components/three/LazyShowroom.jsx';
 
 const FEATURES = [
-  [ScanBarcode, 'Universal Billing & Barcode', 'Apparel, cosmetics, boutiques, electronics & supermarkets — fast checkout, park bills & 1-step exchanges.'],
-  [Layers, 'Full Purchase & Inventory', 'Suppliers, purchase orders, categories, units, variations, price settings, stock counts & expiry alerts.'],
-  [Building2, 'Multi-Branch & SaaS Control', 'Manage outlets, staff roles, customer tiers, dual-screen Customer Display & digital Catalog kiosk.'],
-  [Palette, '14+ Themes & 3D Studio', 'Warm Night dark mode, custom colors, typography studio, interactive 3D showcase & flip loyalty cards.'],
+  [ScanBarcode, 'Universal Checkout Engine', 'Apparel, cosmetics, boutiques, electronics & supermarkets — barcode scanning, park bills (F2) & instant exchanges.'],
+  [Layers, 'Purchases & Smart Inventory', 'Suppliers, PO tracking, categories, variations, units, inline price settings, stock counts & expiry alerts.'],
+  [Building2, 'Multi-Branch & SaaS Licensing', 'Centralized outlets, role-based access, live Customer Display, digital Catalog kiosk & vendor subscription control.'],
+  [Palette, 'Per-Shop Themes & 3D Studio', 'Every shop picks its own workspace theme while your flagship entry portal stays crisp, unified & ultra-fast.'],
 ];
 
-const BADGES = [
+const INDUSTRIES = [
   [Store, 'Fashion & Boutiques'],
   [Sparkles, 'Cosmetics & Beauty'],
   [CreditCard, 'Supermarkets & Retail'],
-  [BarChart3, 'Multi-Branch Ready'],
+  [BarChart3, 'Multi-Branch Chains'],
 ];
 
 export default function Welcome() {
   return (
-    <div className="welcome">
-      <header className="welcome-header">
-        <a href="#/welcome" className="welcome-logo">
+    <div className="public-surface welcome-v3">
+      <div className="aurora-bg" aria-hidden="true">
+        <i className="orb-a" />
+        <i className="orb-b" />
+        <i className="orb-c" />
+      </div>
+
+      <header className="w3-nav">
+        <a href="#/welcome" className="w3-logo">
           <img src="/icon.svg" alt="Velora POS" />
           <span>
             <b>Velora POS</b>
-            <small>Smart Retail Platform</small>
+            <small>Next-Gen Retail OS</small>
           </span>
         </a>
-        <div className="row nowrap">
-          <a className="button ghost-light" href="#/vendor">
-            Vendor login
+        <nav className="w3-nav-actions">
+          <a className="button w3-ghost" href="#/vendor">
+            <ShieldCheck size={15} /> Vendor console
           </a>
-          <a className="button ghost-light" href="#/login">
+          <a className="button w3-ghost" href="#/login">
             Sign in
           </a>
-          <a className="button gold" href="#/signup">
+          <a className="button w3-primary" href="#/signup">
             Create shop <ArrowRight size={15} />
           </a>
-        </div>
+        </nav>
       </header>
 
-      <div className="welcome-hero">
-        <div className="welcome-copy">
-          <span className="welcome-pill">
-            <Sparkles size={14} /> Built for Every Modern Store
+      <section className="w3-hero">
+        <div className="w3-copy">
+          <span className="w3-eyebrow">
+            <Zap size={13} /> Flagship Point-of-Sale &amp; Multi-Store Cloud
           </span>
           <h1>
-            One sleek POS for <span>every retail business.</span>
+            Commerce built for <span className="w3-grad">modern retail.</span>
           </h1>
           <p>
-            Billing, purchases, inventory, expiry tracking, multi-branch outlets, customer displays, WhatsApp loyalty,
-            and SaaS subscriptions — crafted with a clean, ultra-fast interface for desktop and mobile.
+            One unified command center for billing, purchases, inventory, expiry tracking, customer displays,
+            loyalty programs, and SaaS subscription licensing — engineered for speed on desktop and mobile.
           </p>
+
           <div className="row">
-            <a className="button gold big-cta" href="#/signup">
+            <a className="button w3-primary w3-lg" href="#/signup">
               Launch your store <ArrowRight size={17} />
             </a>
-            <a className="button ghost-light big-cta" href="#/login">
-              Sign in to workspace
+            <a className="button w3-ghost w3-lg" href="#/login">
+              Open workspace
             </a>
           </div>
-          <div className="welcome-badges">
-            {BADGES.map(([Icon, text]) => (
-              <span key={text}>
-                <Icon size={14} /> {text}
+
+          <div className="w3-trust">
+            <span><CheckCircle2 size={14} /> Email OTP Security</span>
+            <span><Lock size={14} /> Isolated Multi-Tenant DB</span>
+            <span><Sparkles size={14} /> Independent Shop Themes</span>
+          </div>
+
+          <div className="w3-industries">
+            {INDUSTRIES.map(([Icon, label]) => (
+              <span key={label}>
+                <Icon size={14} /> {label}
               </span>
             ))}
           </div>
         </div>
-        <Showroom />
-      </div>
 
-      <section className="welcome-grid">
-        {FEATURES.map(([Icon, title, text]) => (
-          <div key={title} className="welcome-feature-card">
-            <span className="wf-icon">
+        <div className="w3-stage">
+          <div className="w3-stage-frame">
+            <Showroom />
+          </div>
+          <div className="w3-float w3-float-top">
+            <span className="status-dot" />
+            <div>
+              <small>Live Counter</small>
+              <b>₹1,48,920 Today</b>
+            </div>
+          </div>
+          <div className="w3-float w3-float-bottom">
+            <ShieldCheck size={16} style={{ color: '#2dd4bf' }} />
+            <div>
+              <small>SaaS Licensing</small>
+              <b>99.9% Active Sync</b>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="w3-bento">
+        {FEATURES.map(([Icon, title, text], idx) => (
+          <article key={title} className="w3-card">
+            <span className={`w3-card-icon idx-${idx}`}>
               <Icon size={21} aria-hidden="true" />
             </span>
             <b>{title}</b>
             <p>{text}</p>
-          </div>
+          </article>
         ))}
       </section>
 
-      <footer className="welcome-footer">
-        <span>© {new Date().getFullYear()} Velora POS · Unified Retail & Billing Suite</span>
-        <span className="row">
-          <ShieldCheck size={14} /> Encrypted auth & Email OTP
-          <a href="#/vendor">Subscription Console</a>
-        </span>
+      <footer className="w3-footer">
+        <span>© {new Date().getFullYear()} Velora POS · Unified Retail &amp; Billing Platform</span>
+        <div className="row">
+          <a href="#/login">Shop Sign In</a>
+          <a href="#/signup">Create Store</a>
+          <a href="#/vendor">Vendor &amp; Subscriptions</a>
+        </div>
       </footer>
     </div>
   );

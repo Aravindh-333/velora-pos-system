@@ -208,8 +208,20 @@ export default function Vendor() {
     await post('/vendor/subscriptions', {
       shopId: Number(values.shopId),
       planId: Number(values.planId),
+      activateNow: Boolean(values.activateNow),
     });
     load();
+  };
+
+  const activateSub = async (sub) => {
+    const ok = await run(() => post(`/vendor/subscriptions/${sub.id}/activate`, {}), 'Subscription activated & shop unlocked');
+    if (ok) load();
+  };
+
+  const cancelSub = async (sub) => {
+    if (!window.confirm(`Cancel subscription for ${sub.shop_name}? This will immediately suspend the shop and sign out all users.`)) return;
+    const ok = await run(() => post(`/vendor/subscriptions/${sub.id}/cancel`, {}), 'Subscription cancelled & shop suspended');
+    if (ok) load();
   };
 
   const tabs = [
@@ -221,18 +233,21 @@ export default function Vendor() {
     { id: 'revenue', label: 'Revenue Report', icon: ChartColumn },
   ];
 
-  const selectedShops = data.shops
-    .filter((shop) => shop.status === 'active')
-    .map((shop) => [String(shop.id), `${shop.code} - ${shop.name}`]);
+  // Allow assigning a subscription to ANY shop (including suspended/expired ones to reactivate them!)
+  const selectedShops = data.shops.map((shop) => [
+    String(shop.id),
+    `${shop.code} - ${shop.name} (${shop.status})`,
+  ]);
 
   const selectedPlans = data.plans
     .filter((plan) => plan.active)
     .map((plan) => [
       String(plan.id),
-      `${plan.name} - ${money(plan.price_paise)}`,
+      `${plan.name} (${plan.billing_cycle}) - ${money(plan.price_paise)}`,
     ]);
 
   return (
+    <div className="public-surface vendor-surface">
     <main className="solo">
       <Page
         title="Velora POS — Vendor Console"
@@ -463,6 +478,23 @@ export default function Vendor() {
                   label: 'Auto renew',
                   render: (r) => r.auto_renew ? 'Yes' : 'No',
                 },
+                {
+                  label: 'Actions',
+                  render: (r) => (
+                    <div className="row nowrap">
+                      {r.status !== 'active' && (
+                        <button className="primary" onClick={() => activateSub(r)}>
+                          Activate
+                        </button>
+                      )}
+                      {r.status === 'active' && (
+                        <button className="danger" onClick={() => cancelSub(r)}>
+                          Cancel & Stop
+                        </button>
+                      )}
+                    </div>
+                  ),
+                },
               ]}
             />
           </>
@@ -517,7 +549,7 @@ export default function Vendor() {
           <>
             <h2>Revenue Report</h2>
 
-            <div className="grid">
+            <div className="stats">
               <Stat
                 label="Total revenue"
                 value={money(data.revenue.total_revenue_paise)}
@@ -642,6 +674,7 @@ export default function Vendor() {
         {modal?.type === 'assign' && (
           <FormModal
             title="Assign subscription to shop"
+            initial={{ activateNow: true }}
             fields={[
               {
                 name: 'shopId',
@@ -657,13 +690,19 @@ export default function Vendor() {
                 required: true,
                 options: selectedPlans,
               },
+              {
+                name: 'activateNow',
+                label: 'Activate immediately, unlock shop & mark paid',
+                type: 'checkbox',
+              },
             ]}
             onClose={() => setModal(null)}
             onSubmit={assignSubscription}
-            success="Subscription created"
+            success="Subscription updated"
           />
         )}
       </Page>
     </main>
+    </div>
   );
 }

@@ -50,6 +50,13 @@ auth.post(
     const shop = await db.one('SELECT * FROM shops WHERE code=$1', [code]);
     const user = shop && (await db.one('SELECT * FROM users WHERE shop_id=$1 AND login_id=$2 AND active', [shop.id, loginId]));
     await attempt(req, 'users', user, req.body.password, { shopId: shop?.id ?? null, loginId });
+    if (shop.status !== 'active') {
+      fail('This shop account is suspended. Renew your subscription or contact your software provider.', 403);
+    }
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    if (shop.license_expires && String(shop.license_expires).slice(0, 10) < today) {
+      fail('Your subscription licence has expired. Renew your plan to continue using Velora POS.', 403);
+    }
     await db('UPDATE users SET last_login=now() WHERE id=$1', [user.id]);
     await startSession(res, { userId: user.id });
     await securityEvent(req, 'login_ok', { shopId: shop.id, loginId });
